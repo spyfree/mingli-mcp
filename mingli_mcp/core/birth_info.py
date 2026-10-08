@@ -23,6 +23,8 @@ class BirthInfo:
     use_solar_time: bool = False  # 是否使用真太阳时修正
     birth_hour: Optional[int] = None  # 出生时刻小时（0-23），用于真太阳时精确计算
     birth_minute: Optional[int] = None  # 出生时刻分钟（0-59），用于真太阳时精确计算
+    # 出生时出生地的 UTC 偏移（小时，含夏令时）。缺省按东八区；见 docs/cross-engine-vectors.json
+    utc_offset: Optional[float] = None
 
     def __post_init__(self):
         """验证数据有效性"""
@@ -84,6 +86,8 @@ class BirthInfo:
             data["birth_hour"] = self.birth_hour
         if self.birth_minute is not None:
             data["birth_minute"] = self.birth_minute
+        if self.utc_offset is not None:
+            data["utc_offset"] = self.utc_offset
 
         return data
 
@@ -101,6 +105,7 @@ class BirthInfo:
             use_solar_time=data.get("use_solar_time", False),
             birth_hour=data.get("birth_hour"),
             birth_minute=data.get("birth_minute"),
+            utc_offset=data.get("utc_offset"),
         )
 
     def get_time_range(self) -> str:

@@ -98,7 +98,9 @@ def get_time_index_name(time_index: int) -> str:
     return TIME_INDEX_NAMES[time_index]
 
 
-def calculate_solar_time_offset(longitude: float) -> int:
+def calculate_solar_time_offset(
+    longitude: float, reference_longitude: float = BEIJING_LONGITUDE
+) -> int:
     """
     计算真太阳时偏移量（分钟）
 
@@ -116,12 +118,15 @@ def calculate_solar_time_offset(longitude: float) -> int:
         >>> calculate_solar_time_offset(87.6)   # 乌鲁木齐
         -129
     """
-    offset_degrees = longitude - BEIJING_LONGITUDE
+    # reference_longitude 是出生地所用时区的标准经线（UTC 偏移 × 15°），缺省为东八区 120°E
+    offset_degrees = longitude - reference_longitude
     offset_minutes = offset_degrees * MINUTES_PER_DEGREE
     return round(offset_minutes)
 
 
-def beijing_to_solar_time(beijing_time: datetime, longitude: float) -> datetime:
+def beijing_to_solar_time(
+    beijing_time: datetime, longitude: float, reference_longitude: float = BEIJING_LONGITUDE
+) -> datetime:
     """
     将北京时间转换为真太阳时
 
@@ -139,13 +144,16 @@ def beijing_to_solar_time(beijing_time: datetime, longitude: float) -> datetime:
         >>> beijing_to_solar_time(bt, 121.5)  # 上海
         datetime(2000, 8, 16, 12, 6)
     """
-    offset_minutes = calculate_solar_time_offset(longitude)
+    offset_minutes = calculate_solar_time_offset(longitude, reference_longitude)
     solar_time = beijing_time + timedelta(minutes=offset_minutes)
     return solar_time
 
 
 def adjust_time_index_for_solar_time(
-    beijing_hour: int, beijing_minute: int, longitude: float
+    beijing_hour: int,
+    beijing_minute: int,
+    longitude: float,
+    reference_longitude: float = BEIJING_LONGITUDE,
 ) -> Tuple[int, int, int]:
     """
     根据真太阳时调整时辰序号
@@ -173,7 +181,7 @@ def adjust_time_index_for_solar_time(
     """
     # 创建临时datetime对象进行计算
     temp_datetime = datetime(2000, 1, 1, beijing_hour, beijing_minute)
-    solar_datetime = beijing_to_solar_time(temp_datetime, longitude)
+    solar_datetime = beijing_to_solar_time(temp_datetime, longitude, reference_longitude)
 
     solar_hour = solar_datetime.hour
     solar_minute = solar_datetime.minute

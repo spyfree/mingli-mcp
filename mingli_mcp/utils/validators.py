@@ -166,6 +166,7 @@ def validate_solar_time_params(birth_info: Dict[str, Any]) -> None:
     numeric_ranges = {
         "longitude": (-180.0, 180.0, "经度"),
         "latitude": (-90.0, 90.0, "纬度"),
+        "utc_offset": (-12.0, 14.0, "UTC 偏移"),
     }
     for key, (low, high, label) in numeric_ranges.items():
         value = birth_info.get(key)

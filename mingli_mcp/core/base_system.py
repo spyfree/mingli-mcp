@@ -272,7 +272,12 @@ class BaseFortuneSystem(ABC):
             birth_hour, birth_minute = self._get_time_index_midpoint(time_index)
 
         # 计算真太阳时修正后的时辰
-        adjusted_index, _, _ = adjust_time_index_for_solar_time(birth_hour, birth_minute, longitude)
+        # 出生在东八区以外时，真太阳时以出生地时区的标准经线为准
+        utc_offset = birth_info.get("utc_offset")
+        reference_longitude = 120.0 if utc_offset is None else float(utc_offset) * 15
+        adjusted_index, _, _ = adjust_time_index_for_solar_time(
+            birth_hour, birth_minute, longitude, reference_longitude
+        )
 
         return adjusted_index
 

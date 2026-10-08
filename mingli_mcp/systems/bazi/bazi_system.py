@@ -6,7 +6,7 @@
 """
 
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from mingli_mcp.core.base_system import BaseFortuneSystem
@@ -264,8 +264,10 @@ class BaziSystem(BaseFortuneSystem):
             # （约1.75%），这两个方法给出的干支与八字口径不一致。
             # EightChar 是lunar_python为八字提供的接口，按立春/节精确换柱。
             eight_char = self._get_eight_char(lunar)
-            year_pillar = eight_char.getYear()
-            month_pillar = eight_char.getMonth()
+            # 年柱、月柱按出生瞬间（折成东八区）判断交节，日柱、时柱按出生地时间
+            term_eight_char = self._get_eight_char(self._get_term_lunar(birth_info))
+            year_pillar = term_eight_char.getYear()
+            month_pillar = term_eight_char.getMonth()
             day_pillar = eight_char.getDay()
             hour_pillar = eight_char.getTime()
 
@@ -382,8 +384,10 @@ class BaziSystem(BaseFortuneSystem):
             eight_char = self._get_eight_char(lunar)
             day_gan = eight_char.getDayGan()
 
-            # 大运推演（阳男阴女顺排 / 阴男阳女逆排，起运由节气距离决定）
-            yun = eight_char.getYun(1 if birth_info["gender"] == "男" else 0)
+            # 大运推演（阳男阴女顺排 / 阴男阳女逆排，起运由节气距离决定）。
+            # 大运由月柱顺逆排出，必须与命盘同一个月柱口径：用出生瞬间折成东八区的八字
+            term_eight_char = self._get_eight_char(self._get_term_lunar(birth_info))
+            yun = term_eight_char.getYun(1 if birth_info["gender"] == "男" else 0)
             da_yun_list = self._build_da_yun_list(yun, day_gan)
             current_da_yun = self._find_current_da_yun(da_yun_list, current_year)
 
@@ -586,6 +590,30 @@ class BaziSystem(BaseFortuneSystem):
         eight_char = lunar.getEightChar()
         eight_char.setSect(DAY_BOUNDARY_SECT)
         return eight_char
+
+    def _get_term_lunar(self, birth_info: Dict[str, Any]) -> Lunar:
+        """出生瞬间在东八区的 lunar 对象，只用来取年柱、月柱（以及据月柱排出的大运）。
+
+        交节是天文瞬间，lunar_python 的节气时刻是东八区的。出生在其他时区时，
+        先把出生地钟表时间按 utc_offset 折成东八区再比较——直接拿纽约当地时间去比，
+        会把立春当天中午出生的纽约人排成上一年。真太阳时不参与这一步：它只平移
+        日柱、时柱所在的时间轴（docs/cross-engine-vectors.json 的 conventions.birthTimezone）。
+        缺省 utc_offset 按东八区，即沿用旧行为。
+        """
+        clock_info = {**birth_info, "use_solar_time": False}
+        lunar = self._get_lunar_object(clock_info)
+        utc_offset = birth_info.get("utc_offset")
+        if utc_offset is None or float(utc_offset) == 8:
+            return lunar
+
+        solar = lunar.getSolar()
+        local = datetime(
+            solar.getYear(), solar.getMonth(), solar.getDay(), solar.getHour(), solar.getMinute()
+        )
+        beijing = local + timedelta(hours=8 - float(utc_offset))
+        return Solar.fromYmdHms(
+            beijing.year, beijing.month, beijing.day, beijing.hour, beijing.minute, 0
+        ).getLunar()
 
     def _get_lunar_object(self, birth_info: Dict[str, Any]) -> Lunar:
         """获取lunar对象"""

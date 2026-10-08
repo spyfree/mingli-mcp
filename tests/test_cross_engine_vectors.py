@@ -9,6 +9,7 @@
 """
 
 import json
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -33,6 +34,8 @@ def _birth_info(vector):
     }
     if payload.get("isLeapMonth"):
         info["is_leap_month"] = True
+    if "utcOffset" in payload:
+        info["utc_offset"] = payload["utcOffset"]
     return info
 
 
@@ -83,3 +86,40 @@ def test_late_zi_advances_the_day_pillar(system):
     assert hai["pillars"]["day"]["pillar"] == "戊寅"
     assert late_zi["pillars"]["day"]["pillar"] == "己卯"
     assert late_zi["pillars"]["day"]["pillar"] == early_zi["pillars"]["day"]["pillar"]
+
+
+def test_solar_time_does_not_move_year_and_month_pillars(system):
+    """真太阳时只平移日柱、时柱：拉萨钟表 18:00 已过立春交节(16:27)，
+    真太阳时约 16:04，旧口径拿它比交节会把年月柱退回癸卯乙丑（与官网同一用例）"""
+    chart = system.get_chart(
+        {
+            "date": "2024-02-04",
+            "time_index": 9,
+            "gender": "男",
+            "calendar": "solar",
+            "longitude": 91.132,
+            "use_solar_time": True,
+        }
+    )
+    pillars = chart["pillars"]
+    assert pillars["year"]["pillar"] == "甲辰"
+    assert pillars["month"]["pillar"] == "丙寅"
+    assert pillars["hour"]["pillar"] == "庚申"
+
+
+def test_fortune_luck_pillars_follow_birth_instant(system):
+    """大运由月柱顺逆排出，必须与命盘同一个月柱口径"""
+    info = {
+        "date": "2024-02-04",
+        "time_index": 6,
+        "gender": "男",
+        "calendar": "solar",
+        "utc_offset": -5,
+    }
+    chart = system.get_chart(info)
+    fortune = system.get_fortune(info, datetime(2030, 6, 1))
+    # 第 0 项是起运前的童限（无干支），第一步大运是下一项
+    first = next(step["gan_zhi"] for step in fortune["da_yun_list"] if step["gan_zhi"])
+    assert chart["pillars"]["month"]["pillar"] == "丙寅"
+    # 甲辰年男命阳年顺排：丙寅之后第一步大运是丁卯
+    assert first == "丁卯"

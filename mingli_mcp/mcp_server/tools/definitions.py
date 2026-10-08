@@ -37,6 +37,16 @@ _SOLAR_TIME_PROPERTIES: Dict[str, Any] = {
         "minimum": 0,
         "maximum": 59,
     },
+    "utc_offset": {
+        "type": "number",
+        "description": (
+            "出生时出生地的 UTC 偏移（小时，含夏令时，可为小数，如纽约冬季 -5、夏令时 -4，"
+            "印度 5.5）。出生在中国以外时务必传入：八字年柱、月柱按出生瞬间与交节时刻比较，"
+            "缺省按东八区（北京时间）理解输入时间。真太阳时也以 utc_offset×15° 为标准经线"
+        ),
+        "minimum": -12,
+        "maximum": 14,
+    },
 }
 
 # 出生日期：birth_date 为规范名；date 是 get_ziwei_chart / get_bazi_chart 的旧参数名，

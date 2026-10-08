@@ -77,7 +77,14 @@ def _build_birth_info(args: Dict[str, Any], date_key: str = "birth_date") -> Dic
     }
 
     # 真太阳时修正相关的可选参数需要透传给排盘系统
-    for key in ("longitude", "latitude", "use_solar_time", "birth_hour", "birth_minute"):
+    for key in (
+        "longitude",
+        "latitude",
+        "use_solar_time",
+        "birth_hour",
+        "birth_minute",
+        "utc_offset",
+    ):
         if args.get(key) is not None:
             birth_info[key] = args[key]
 
