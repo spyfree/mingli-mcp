@@ -22,7 +22,7 @@ GitHub Actions 的 CI 构建也使用这一脚本。可以直接下载对应提�
 check_dir=$(mktemp -d)
 python -m venv "$check_dir/venv"
 "$check_dir/venv/bin/python" -m pip install dist/*.whl
-(cd "$check_dir" && ./venv/bin/mingli-mcp --help)
+PYTHON="$check_dir/venv/bin/python" bash scripts/tests/test_mcp_handshake.sh
 ```
 
 ## 上传

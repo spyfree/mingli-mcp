@@ -128,6 +128,12 @@ jobs:
     - name: Build and verify both distributions against Git
       run: bash scripts/check_ready_to_publish.sh --build dist
 
+    - name: Verify installed wheel over stdio
+      run: |
+        python -m venv "$RUNNER_TEMP/wheel-test"
+        "$RUNNER_TEMP/wheel-test/bin/python" -m pip install dist/*.whl
+        PYTHON="$RUNNER_TEMP/wheel-test/bin/python" bash scripts/tests/test_mcp_handshake.sh
+
     - name: Upload artifacts
       uses: actions/upload-artifact@v4
       with:
