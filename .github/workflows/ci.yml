@@ -125,25 +125,8 @@ jobs:
         python -m pip install --upgrade pip
         pip install build twine
 
-    - name: Build package
-      run: |
-        # Build from the exact release tree, including only files in git.
-        mkdir "$RUNNER_TEMP/release"
-        git archive HEAD | tar -x -C "$RUNNER_TEMP/release"
-        python -m build "$RUNNER_TEMP/release" --outdir "$GITHUB_WORKSPACE/dist"
-        python - <<'PY'
-        import glob, subprocess, tarfile, zipfile
-        tracked = set(subprocess.check_output(["git", "ls-files", "mingli_mcp"], text=True).splitlines())
-        with zipfile.ZipFile(glob.glob("dist/*.whl")[0]) as wheel:
-            files = {f for f in wheel.namelist() if f.startswith("mingli_mcp/")}
-            assert files == tracked, files ^ tracked
-        with tarfile.open(glob.glob("dist/*.tar.gz")[0]) as archive:
-            assert not any("/systems/bazi/lib/" in n for n in archive.getnames())
-        PY
-
-    - name: Check package
-      run: |
-        twine check dist/*
+    - name: Build and verify both distributions against Git
+      run: bash scripts/check_ready_to_publish.sh --build dist
 
     - name: Upload artifacts
       uses: actions/upload-artifact@v4

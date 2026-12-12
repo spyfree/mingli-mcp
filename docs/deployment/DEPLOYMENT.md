@@ -2,54 +2,9 @@
 
 ## 📦 方案A：发布到PyPI（推荐）
 
-### 1. 准备工作
+使用[发布指南](PYPI_PUBLISH.md)校验版本，从 Git 提交构建，检查分发包并测试安装。
 
-```bash
-# 安装构建工具
-pip install build twine
-
-# 清理旧的构建文件
-rm -rf dist/ build/ *.egg-info
-```
-
-### 2. 构建包
-
-```bash
-# 构建分发包
-python -m build
-
-# 会生成：
-# dist/mingli-mcp-1.0.0.tar.gz
-# dist/mingli_mcp-1.0.0-py3-none-any.whl
-```
-
-### 3. 测试本地安装
-
-```bash
-# 在新环境中测试
-python -m venv test_env
-source test_env/bin/activate
-pip install dist/mingli_mcp-1.0.0-py3-none-any.whl
-
-# 测试命令
-mingli-mcp --help
-
-# 清理
-deactivate
-rm -rf test_env
-```
-
-### 4. 发布到PyPI
-
-```bash
-# 上传到测试PyPI（可选）
-twine upload --repository testpypi dist/*
-
-# 上传到正式PyPI
-twine upload dist/*
-```
-
-### 5. 在Coze中使用
+### 在Coze中使用
 
 发布后，在Coze的"自定义MCP扩展"中配置：
 

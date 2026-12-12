@@ -87,17 +87,11 @@ black --check . && isort --check-only . && flake8 . && pytest
 ## 📦 构建和发布
 
 ```bash
-# 构建包
-python -m build
+# 先提交版本和源码改动。脚本只从当前提交构建，拒绝复用已有输出目录。
+python -m pip install build twine
+bash scripts/check_ready_to_publish.sh --build dist
 
-# 检查包
-twine check dist/*
-
-# 测试发布（需要配置）
-twine upload --repository testpypi dist/*
-
-# 正式发布
-twine upload dist/*
+# 测试和正式上传步骤见 docs/deployment/PYPI_PUBLISH.md
 ```
 
 ## 🐛 调试

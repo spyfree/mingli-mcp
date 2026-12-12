@@ -1,11 +1,11 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-- `mingli_mcp.py`: CLI/entrypoint (exposes `mingli-mcp`).
-- `core/`: Base abstractions (systems, models, results).
-- `systems/`: Pluggable fortune systems (`ziwei/`, `bazi/`, `astrology/`).
-- `transports/`: IO layers (`stdio`, `http` placeholder).
-- `utils/`: Validation and formatting helpers.
+- `mingli_mcp/cli.py`: CLI/entrypoint (exposes `mingli-mcp`).
+- `mingli_mcp/core/`: Base abstractions (systems, models, results).
+- `mingli_mcp/systems/`: Pluggable fortune systems (`ziwei/`, `bazi/`, `astrology/`).
+- `mingli_mcp/transports/`: IO layers (`stdio`, `http`).
+- `mingli_mcp/utils/`: Validation and formatting helpers.
 - `tests/`: Pytest suites for systems and transports.
 - `docs/`, `examples/`, `scripts/`: Guides, config samples, utilities.
 
@@ -13,10 +13,10 @@
 ```bash
 # Setup (recommended)
 python3 -m venv venv && source venv/bin/activate
-pip install -e .[dev]  # or: pip install -r requirements.txt
+pip install -e '.[dev]'  # or: pip install -r requirements.txt
 
 # Run locally
-python mingli_mcp.py      # dev entry
+python -m mingli_mcp      # dev entry
 mingli-mcp                # after editable install
 
 # Tests and coverage
@@ -24,15 +24,15 @@ pytest -q                 # run tests
 pytest --cov=. --cov-report=term-missing
 
 # Packaging & preflight
-bash scripts/check_ready_to_publish.sh
-python -m build && twine check dist/*
+python -m pip install build twine
+bash scripts/check_ready_to_publish.sh --build dist  # use a new output directory
 ```
 
 ## Coding Style & Naming Conventions
-- Python 3.8+; PEP 8; 4-space indentation; UTF-8.
+- Python 3.10+; PEP 8; 4-space indentation; UTF-8.
 - Use type hints for public APIs; concise docstrings (first line summary).
 - Naming: `snake_case` for functions/vars, `CamelCase` for classes, modules/dirs lowercase.
-- Keep modules focused; new systems live under `systems/<name>/` and subclass `core.base_system.BaseFortuneSystem`.
+- Keep modules focused; new systems live under `mingli_mcp/systems/<name>/` and subclass `mingli_mcp.core.base_system.BaseFortuneSystem`.
 - Avoid breaking public APIs; if necessary, update CLI, docs, and tests together.
 
 ## Testing Guidelines

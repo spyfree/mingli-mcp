@@ -59,17 +59,10 @@ black --check . && isort --check-only . && flake8 . && pytest
 
 ### Building and Publishing
 ```bash
-# Clean build artifacts
-rm -rf build/ dist/ *.egg-info
-
-# Build package
-python -m build
-
-# Check package
-twine check dist/*
-
-# Publish to PyPI
-twine upload dist/*
+# Use a new output directory. The script builds the commit and checks both archives.
+python -m pip install build twine
+bash scripts/check_ready_to_publish.sh --build dist
+# See docs/deployment/PYPI_PUBLISH.md for upload instructions.
 ```
 
 ### Development Workflow
