@@ -5,8 +5,8 @@
     "同一批用户会同时用到这两条链路，盘不一致就是产品事故。",
     "两边各自的测试都应读取本文件，任何一边改动排盘口径都要先改这里。"
   ],
-  "version": 3,
-  "updatedAt": "2026-10-08",
+  "version": 4,
+  "updatedAt": "2026-12-12",
   "conventions": {
     "hourFromTimeIndex": {
       "$comment": "时辰索引 → 用于排盘的小时（取时辰中点；晚子时取 23）",
@@ -51,7 +51,8 @@
         "MCP 侧由 lunar_python 的 EightChar.setSect(1) 固定（其默认 sect=2 是夜子时派）。",
         "这是流派选择不是对错：改它等于改掉所有 23:00-23:59 出生用户的日主，先改这张表再改代码。"
       ]
-    }
+    },
+    "clockTime": "HH:mm 是未修正的出生地民用时间，优先于时辰代表小时。真太阳时使用经度差与均时差，保留跨日结果。仅用原始出生瞬间判断交节。"
   },
   "vectors": [
     {
@@ -314,6 +315,160 @@
         "hour": "庚申"
       },
       "note": "东京清明当天申时：当地 16:00 = 北京 15:00，早于交节(15:02) → 仍是丁卯月"
+    },
+    {
+      "id": "urumqi-midnight",
+      "input": {
+        "date": "2024-01-15",
+        "clockTime": "00:00",
+        "timeIndex": 0,
+        "gender": "男",
+        "calendar": "solar",
+        "utcOffset": 8,
+        "longitude": 87.6,
+        "useTrueSolarTime": true
+      },
+      "expect": {
+        "year": "癸卯",
+        "month": "乙丑",
+        "day": "丁丑",
+        "hour": "辛亥"
+      },
+      "note": "乌鲁木齐早子时退到前一天亥时"
+    },
+    {
+      "id": "chongqing-noon",
+      "input": {
+        "date": "2024-02-11",
+        "clockTime": "12:00",
+        "timeIndex": 6,
+        "gender": "男",
+        "calendar": "solar",
+        "utcOffset": 8,
+        "longitude": 106.55,
+        "useTrueSolarTime": true
+      },
+      "expect": {
+        "year": "甲辰",
+        "month": "丙寅",
+        "day": "乙巳",
+        "hour": "辛巳"
+      },
+      "note": "重庆均时差使午时退到巳时"
+    },
+    {
+      "id": "beijing-midnight",
+      "input": {
+        "date": "2024-01-15",
+        "clockTime": "00:00",
+        "timeIndex": 0,
+        "gender": "男",
+        "calendar": "solar",
+        "utcOffset": 8,
+        "longitude": 116.4,
+        "useTrueSolarTime": true
+      },
+      "expect": {
+        "year": "癸卯",
+        "month": "乙丑",
+        "day": "戊寅",
+        "hour": "壬子"
+      },
+      "note": "北京早子时修正成前一天晚子时"
+    },
+    {
+      "id": "lichun-before",
+      "input": {
+        "date": "2024-02-04",
+        "clockTime": "16:10",
+        "timeIndex": 8,
+        "gender": "男",
+        "calendar": "solar",
+        "utcOffset": 8
+      },
+      "expect": {
+        "year": "癸卯",
+        "month": "乙丑",
+        "day": "戊戌",
+        "hour": "庚申"
+      },
+      "note": "已知分钟，立春前"
+    },
+    {
+      "id": "lichun-after",
+      "input": {
+        "date": "2024-02-04",
+        "clockTime": "16:50",
+        "timeIndex": 8,
+        "gender": "男",
+        "calendar": "solar",
+        "utcOffset": 8
+      },
+      "expect": {
+        "year": "甲辰",
+        "month": "丙寅",
+        "day": "戊戌",
+        "hour": "庚申"
+      },
+      "note": "已知分钟，立春后"
+    },
+    {
+      "id": "lhasa-after",
+      "input": {
+        "date": "2024-02-04",
+        "clockTime": "18:00",
+        "timeIndex": 9,
+        "gender": "男",
+        "calendar": "solar",
+        "utcOffset": 8,
+        "longitude": 91.132,
+        "useTrueSolarTime": true
+      },
+      "expect": {
+        "year": "甲辰",
+        "month": "丙寅",
+        "day": "戊戌",
+        "hour": "庚申"
+      },
+      "note": "拉萨按原始时刻判交节，修正时刻排日时"
+    },
+    {
+      "id": "leap-second",
+      "input": {
+        "date": "2023-02-01",
+        "clockTime": "12:00",
+        "timeIndex": 6,
+        "gender": "男",
+        "calendar": "lunar",
+        "utcOffset": 8,
+        "isLeapMonth": true
+      },
+      "expect": {
+        "year": "癸卯",
+        "month": "乙卯",
+        "day": "己卯",
+        "hour": "庚午"
+      },
+      "note": "农历闰二月不可与普通二月合并"
+    },
+    {
+      "id": "regular-second",
+      "input": {
+        "date": "2023-02-01",
+        "clockTime": "12:00",
+        "timeIndex": 6,
+        "gender": "男",
+        "calendar": "lunar",
+        "utcOffset": 8,
+        "isLeapMonth": false
+      },
+      "expect": {
+        "year": "癸卯",
+        "month": "甲寅",
+        "day": "己酉",
+        "hour": "庚午"
+      },
+      "note": "农历普通二月"
     }
   ]
 }

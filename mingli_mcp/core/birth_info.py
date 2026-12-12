@@ -54,16 +54,12 @@ class BirthInfo:
             if self.latitude is not None and not -90 <= self.latitude <= 90:
                 raise ValueError("纬度必须在-90到90之间")
 
-            # 如果提供了具体时刻，验证范围
-            if self.birth_hour is not None and not 0 <= self.birth_hour <= 23:
-                raise ValueError("小时必须在0-23之间")
-            if self.birth_minute is not None and not 0 <= self.birth_minute <= 59:
-                raise ValueError("分钟必须在0-59之间")
-
-            # 如果使用真太阳时，建议提供具体时刻
-            if self.birth_hour is None or self.birth_minute is None:
-                # 这里只是警告，不抛出异常，因为可以使用time_index的中点时间
-                pass
+        if self.birth_hour is not None and not 0 <= self.birth_hour <= 23:
+            raise ValueError("小时必须在0-23之间")
+        if self.birth_minute is not None and not 0 <= self.birth_minute <= 59:
+            raise ValueError("分钟必须在0-59之间")
+        if self.utc_offset is not None and not -12 <= self.utc_offset <= 14:
+            raise ValueError("UTC 偏移必须在 -12 到 14 之间")
 
     def to_dict(self) -> dict:
         """转换为字典"""
@@ -156,24 +152,9 @@ class BirthInfo:
             >>> info.get_adjusted_time_index()  # 12:00 - 129分钟 ≈ 9:51，仍是巳时(5)
             5
         """
-        if not self.use_solar_time or self.longitude is None:
-            return self.time_index
+        from mingli_mcp.core.birth_clock import resolve_birth_clock
 
-        # 延迟导入避免循环依赖
-        from mingli_mcp.utils.solar_time import adjust_time_index_for_solar_time
-
-        # 获取出生时刻
-        if self.birth_hour is not None and self.birth_minute is not None:
-            hour = self.birth_hour
-            minute = self.birth_minute
-        else:
-            # 如果没有提供具体时刻，使用时辰的中点时间
-            hour, minute = self._get_time_index_midpoint()
-
-        # 计算真太阳时修正后的时辰
-        adjusted_index, _, _ = adjust_time_index_for_solar_time(hour, minute, self.longitude)
-
-        return adjusted_index
+        return resolve_birth_clock(self.to_dict()).index
 
     def _get_time_index_midpoint(self) -> tuple[int, int]:
         """
@@ -208,40 +189,25 @@ class BirthInfo:
             >>> print(info.get_solar_time_info())
             北京时间: 2000-08-16 12:00
             出生地经度: 116.4°E
-            时差: -14分钟
-            真太阳时: 2000-08-16 11:46
+            时差: -19分钟
+            真太阳时: 2000-08-16 11:41
             修正前时辰: 午时 (序号: 6)
             修正后时辰: 午时 (序号: 6)
         """
         if not self.use_solar_time or self.longitude is None:
             return None
 
-        # 延迟导入
-        from mingli_mcp.utils.solar_time import (
-            beijing_to_solar_time,
-            calculate_solar_time_offset,
-            format_longitude,
-        )
+        from mingli_mcp.core.birth_clock import resolve_birth_clock
+        from mingli_mcp.utils.solar_time import format_longitude
 
-        # 获取出生时刻
-        if self.birth_hour is not None and self.birth_minute is not None:
-            hour = self.birth_hour
-            minute = self.birth_minute
-        else:
-            hour, minute = self._get_time_index_midpoint()
-
-        # 创建临时datetime
-        birth_datetime = datetime.strptime(self.date, "%Y-%m-%d")
-        birth_datetime = birth_datetime.replace(hour=hour, minute=minute)
-
-        # 计算真太阳时
-        solar_datetime = beijing_to_solar_time(birth_datetime, self.longitude)
-        offset = calculate_solar_time_offset(self.longitude)
-        adjusted_index = self.get_adjusted_time_index()
-
+        clock = resolve_birth_clock(self.to_dict())
+        birth_datetime, solar_datetime = clock.civil, clock.chart
+        offset = int((solar_datetime - birth_datetime).total_seconds() // 60)
+        adjusted_index = clock.index
+        label = "北京时间" if clock.utc_offset == 8 else "当地时间"
         offset_str = f"+{offset}分钟" if offset > 0 else f"{offset}分钟"
 
-        return f"""北京时间: {birth_datetime.strftime('%Y-%m-%d %H:%M')}
+        return f"""{label}: {birth_datetime.strftime('%Y-%m-%d %H:%M')}
 出生地经度: {format_longitude(self.longitude)}
 时差: {offset_str}
 真太阳时: {solar_datetime.strftime('%Y-%m-%d %H:%M')}

@@ -247,39 +247,9 @@ class BaseFortuneSystem(ABC):
             >>> system.apply_solar_time_correction(birth_info)
             5  # 真太阳时修正后变为巳时
         """
-        # 统一收敛为int：inputSchema声明的是integer，但"6"这类字符串
-        # 也能通过校验，直接透传给排盘库会出错
-        time_index = int(birth_info["time_index"])
+        from mingli_mcp.core.birth_clock import resolve_birth_clock
 
-        # 检查是否启用真太阳时
-        if not birth_info.get("use_solar_time", False):
-            return time_index
-
-        # 检查是否提供了经度
-        longitude = birth_info.get("longitude")
-        if longitude is None:
-            return time_index
-
-        # 导入真太阳时计算函数
-        from mingli_mcp.utils.solar_time import adjust_time_index_for_solar_time
-
-        # 获取出生时刻
-        birth_hour = birth_info.get("birth_hour")
-        birth_minute = birth_info.get("birth_minute")
-
-        # 如果没有提供具体时刻，使用时辰的中点时间
-        if birth_hour is None or birth_minute is None:
-            birth_hour, birth_minute = self._get_time_index_midpoint(time_index)
-
-        # 计算真太阳时修正后的时辰
-        # 出生在东八区以外时，真太阳时以出生地时区的标准经线为准
-        utc_offset = birth_info.get("utc_offset")
-        reference_longitude = 120.0 if utc_offset is None else float(utc_offset) * 15
-        adjusted_index, _, _ = adjust_time_index_for_solar_time(
-            birth_hour, birth_minute, longitude, reference_longitude
-        )
-
-        return adjusted_index
+        return resolve_birth_clock(birth_info).index
 
     def _get_time_index_midpoint(self, time_index: int) -> tuple[int, int]:
         """

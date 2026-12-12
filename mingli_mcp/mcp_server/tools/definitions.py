@@ -27,13 +27,13 @@ _SOLAR_TIME_PROPERTIES: Dict[str, Any] = {
     },
     "birth_hour": {
         "type": "integer",
-        "description": "精确出生小时（0-23）",
+        "description": "出生地原始钟表小时（0-23），与 birth_minute 一起传入，优先于时辰估算",
         "minimum": 0,
         "maximum": 23,
     },
     "birth_minute": {
         "type": "integer",
-        "description": "精确出生分钟（0-59）",
+        "description": "原始钟表分钟（0-59），交节判断使用出生瞬间，日期和时辰由服务端修正",
         "minimum": 0,
         "maximum": 59,
     },
@@ -94,7 +94,7 @@ def get_ziwei_chart_definition() -> Dict[str, Any]:
                 **_BIRTH_DATE_PROPERTIES,
                 "time_index": {
                     "type": "integer",
-                    "description": "出生时辰序号（0-12）",
+                    "description": "出生地钟表时辰序号（0-12），不要预先修正",
                     "minimum": 0,
                     "maximum": 12,
                 },
@@ -147,7 +147,7 @@ def get_ziwei_fortune_definition() -> Dict[str, Any]:
                 **_BIRTH_DATE_PROPERTIES,
                 "time_index": {
                     "type": "integer",
-                    "description": "出生时辰序号（0-12）",
+                    "description": "出生地钟表时辰序号（0-12），不要预先修正",
                     "minimum": 0,
                     "maximum": 12,
                 },
@@ -208,7 +208,7 @@ def get_analyze_ziwei_palace_definition() -> Dict[str, Any]:
                 **_BIRTH_DATE_PROPERTIES,
                 "time_index": {
                     "type": "integer",
-                    "description": "出生时辰序号（0-12）",
+                    "description": "出生地钟表时辰序号（0-12），不要预先修正",
                     "minimum": 0,
                     "maximum": 12,
                 },
@@ -308,7 +308,7 @@ def get_bazi_chart_definition() -> Dict[str, Any]:
                 **_BIRTH_DATE_PROPERTIES,
                 "time_index": {
                     "type": "integer",
-                    "description": "出生时辰序号（0-12）",
+                    "description": "出生地钟表时辰序号（0-12），不要预先修正",
                     "minimum": 0,
                     "maximum": 12,
                 },
@@ -361,7 +361,7 @@ def get_bazi_fortune_definition() -> Dict[str, Any]:
                 **_BIRTH_DATE_PROPERTIES,
                 "time_index": {
                     "type": "integer",
-                    "description": "出生时辰序号（0-12）",
+                    "description": "出生地钟表时辰序号（0-12），不要预先修正",
                     "minimum": 0,
                     "maximum": 12,
                 },
@@ -421,7 +421,7 @@ def get_analyze_bazi_element_definition() -> Dict[str, Any]:
                 **_BIRTH_DATE_PROPERTIES,
                 "time_index": {
                     "type": "integer",
-                    "description": "出生时辰序号（0-12）",
+                    "description": "出生地钟表时辰序号（0-12），不要预先修正",
                     "minimum": 0,
                     "maximum": 12,
                 },

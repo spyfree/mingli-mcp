@@ -6,10 +6,11 @@
 """
 
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from mingli_mcp.core.base_system import BaseFortuneSystem
+from mingli_mcp.core.birth_clock import HOUR_BY_TIME_INDEX, resolve_birth_clock
 from mingli_mcp.core.exceptions import DependencyError, SystemError, ValidationError
 from mingli_mcp.utils.fortune_time import fortune_time_basis
 
@@ -30,25 +31,6 @@ except ImportError:
         Solar = None  # type: ignore
 
 
-# 时辰序号 → 用于排盘的小时（取时辰中点，晚子时取 23）。
-# 与官网 spyfree/mingli 的 getHourFromTimeIndex 逐项一致，
-# 契约见 docs/cross-engine-vectors.json 的 conventions.hourFromTimeIndex。
-HOUR_BY_TIME_INDEX = {
-    0: 0,  # 早子时 00:00-00:59
-    1: 2,  # 丑时   01:00-02:59
-    2: 4,  # 寅时
-    3: 6,  # 卯时
-    4: 8,  # 辰时
-    5: 10,  # 巳时
-    6: 12,  # 午时
-    7: 14,  # 未时
-    8: 16,  # 申时
-    9: 18,  # 酉时
-    10: 20,  # 戌时
-    11: 22,  # 亥时
-    12: 23,  # 晚子时 23:00-23:59
-}
-
 # 晚子时的换日流派。lunar_python 的 EightChar 默认 sect=2（夜子时：日柱留在当日、
 # 时柱取次日子时）；sect=1 是子初换日——23:00 起日柱即进位次日。
 #
@@ -57,6 +39,8 @@ HOUR_BY_TIME_INDEX = {
 # 这是流派选择不是对错——改它等于改掉所有 23:00-23:59 出生用户的日主，
 # 连带十神、格局、大运全变，所以要改先改 docs/cross-engine-vectors.json。
 DAY_BOUNDARY_SECT = 1
+
+__all__ = ["BaziSystem", "DAY_BOUNDARY_SECT", "HOUR_BY_TIME_INDEX"]
 
 
 class BaziSystem(BaseFortuneSystem):
@@ -254,7 +238,8 @@ class BaziSystem(BaseFortuneSystem):
 
         try:
             # 获取lunar对象
-            lunar = self._get_lunar_object(birth_info)
+            clock = resolve_birth_clock(birth_info)
+            lunar = self._at(clock.chart)
 
             # 提取四柱：必须走EightChar，不能用Lunar.get*InGanZhi()
             #
@@ -265,7 +250,7 @@ class BaziSystem(BaseFortuneSystem):
             # EightChar 是lunar_python为八字提供的接口，按立春/节精确换柱。
             eight_char = self._get_eight_char(lunar)
             # 年柱、月柱按出生瞬间（折成东八区）判断交节，日柱、时柱按出生地时间
-            term_eight_char = self._get_eight_char(self._get_term_lunar(birth_info))
+            term_eight_char = self._get_eight_char(self._at(clock.term))
             year_pillar = term_eight_char.getYear()
             month_pillar = term_eight_char.getMonth()
             day_pillar = eight_char.getDay()
@@ -291,13 +276,10 @@ class BaziSystem(BaseFortuneSystem):
             zhi_cang_gan = self._get_zhi_cang_gan(year_zhi, month_zhi, day_zhi, hour_zhi)
 
             # 构建结果
-            # solar_date必须是真正的阳历日期：农历输入时birth_info["date"]是农历，
-            # 需要从lunar对象反查阳历，否则会把农历日期标成阳历。
-            solar_obj = lunar.getSolar()
+            # Keep the civil birthday for age and query-date checks.
             result = {
-                "solar_date": (
-                    f"{solar_obj.getYear():04d}-{solar_obj.getMonth():02d}-{solar_obj.getDay():02d}"
-                ),
+                "solar_date": clock.civil.date().isoformat(),
+                "birth_clock": clock.describe(),
                 "lunar_date": lunar.toString(),
                 "gender": birth_info["gender"],
                 "pillars": {
@@ -380,13 +362,14 @@ class BaziSystem(BaseFortuneSystem):
 
             nominal_age = age + 1  # 虚岁
 
-            lunar = self._get_lunar_object(birth_info)
+            clock = resolve_birth_clock(birth_info)
+            lunar = self._at(clock.chart)
             eight_char = self._get_eight_char(lunar)
             day_gan = eight_char.getDayGan()
 
             # 大运推演（阳男阴女顺排 / 阴男阳女逆排，起运由节气距离决定）。
             # 大运由月柱顺逆排出，必须与命盘同一个月柱口径：用出生瞬间折成东八区的八字
-            term_eight_char = self._get_eight_char(self._get_term_lunar(birth_info))
+            term_eight_char = self._get_eight_char(self._at(clock.term))
             yun = term_eight_char.getYun(1 if birth_info["gender"] == "男" else 0)
             da_yun_list = self._build_da_yun_list(yun, day_gan)
             current_da_yun = self._find_current_da_yun(da_yun_list, current_year)
@@ -591,74 +574,17 @@ class BaziSystem(BaseFortuneSystem):
         eight_char.setSect(DAY_BOUNDARY_SECT)
         return eight_char
 
-    def _get_term_lunar(self, birth_info: Dict[str, Any]) -> Lunar:
-        """出生瞬间在东八区的 lunar 对象，只用来取年柱、月柱（以及据月柱排出的大运）。
-
-        交节是天文瞬间，lunar_python 的节气时刻是东八区的。出生在其他时区时，
-        先把出生地钟表时间按 utc_offset 折成东八区再比较——直接拿纽约当地时间去比，
-        会把立春当天中午出生的纽约人排成上一年。真太阳时不参与这一步：它只平移
-        日柱、时柱所在的时间轴（docs/cross-engine-vectors.json 的 conventions.birthTimezone）。
-        缺省 utc_offset 按东八区，即沿用旧行为。
-        """
-        clock_info = {**birth_info, "use_solar_time": False}
-        lunar = self._get_lunar_object(clock_info)
-        utc_offset = birth_info.get("utc_offset")
-        if utc_offset is None or float(utc_offset) == 8:
-            return lunar
-
-        solar = lunar.getSolar()
-        local = datetime(
-            solar.getYear(), solar.getMonth(), solar.getDay(), solar.getHour(), solar.getMinute()
-        )
-        beijing = local + timedelta(hours=8 - float(utc_offset))
+    @staticmethod
+    def _at(moment: datetime) -> Lunar:
         return Solar.fromYmdHms(
-            beijing.year, beijing.month, beijing.day, beijing.hour, beijing.minute, 0
+            moment.year, moment.month, moment.day, moment.hour, moment.minute, 0
         ).getLunar()
 
+    def _get_term_lunar(self, birth_info: Dict[str, Any]) -> Lunar:
+        return self._at(resolve_birth_clock(birth_info).term)
+
     def _get_lunar_object(self, birth_info: Dict[str, Any]) -> Lunar:
-        """获取lunar对象"""
-        date_str = birth_info["date"]
-        year, month, day = map(int, date_str.split("-"))
-
-        # 计算小时
-        if "hour" in birth_info:
-            hour = birth_info["hour"]
-        elif "time_index" in birth_info:
-            # 应用真太阳时修正（如果启用）
-            time_index = self.apply_solar_time_correction(birth_info)
-
-            # 时辰只给到两小时精度，代表小时取【时辰中点】：
-            # 0=早子时(0点)、1=丑时(2点)、2=寅时(4点) … 11=亥时(22点)、12=晚子时(23点)。
-            #
-            # 取中点而不是起点，是为了与官网 (spyfree/mingli) 的
-            # src/lib/bazi.ts getHourFromTimeIndex 完全一致——见
-            # docs/cross-engine-vectors.json 的 conventions.hourFromTimeIndex。
-            # 这个差别只在交节当天现形：若某个节交在 11:30，午时(11-13)取起点 11:00
-            # 归上一个月建、取中点 12:00 归下一个月建，两端会排出不同的月柱。
-            hour = HOUR_BY_TIME_INDEX.get(time_index, 12)
-        else:
-            hour = 0  # 默认子时
-
-        if birth_info.get("calendar", "solar") == "lunar":
-            # 农历：lunar_python 用负月份表示闰月（如闰四月 = -4）
-            if birth_info.get("is_leap_month", False):
-                month = -abs(month)
-
-            lunar = Lunar.fromYmd(year, month, day)
-            # lunar_python 需要用Solar来设置时间
-            solar = Solar.fromYmdHms(
-                lunar.getSolar().getYear(),
-                lunar.getSolar().getMonth(),
-                lunar.getSolar().getDay(),
-                hour,
-                0,
-                0,
-            )
-            return solar.getLunar()
-        else:
-            # 阳历
-            solar = Solar.fromYmdHms(year, month, day, hour, 0, 0)
-            return solar.getLunar()
+        return self._at(resolve_birth_clock(birth_info).chart)
 
     def _calculate_ten_deities(self, day_gan: str, chars: list) -> Dict:
         """计算十神"""

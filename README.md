@@ -1,5 +1,16 @@
 # Chinese Astrology MCP Server — Zi Wei Dou Shu & BaZi
 
+## 1.4.0 · Birth clock v4
+
+Pass the recorded local `birth_date`, clock-based `time_index`, and the UTC offset in hours at birth
+(`utc_offset`, including daylight saving time, default +8). Supply `birth_hour` and `birth_minute`
+together when known, even with solar correction disabled. For correction add `longitude` and
+`use_solar_time: true`. Keep the date and index unadjusted. Both chart tools return `birth_clock`
+in JSON with civil, corrected and UTC+8 term-table times. The correction includes the equation
+of time and can move the chart date. BaZi year/month use the recorded instant.
+Use `query_year` for a calendar-year fortune or `query_date` for a specific date.
+
+
 Mingli MCP is a deterministic Chinese astrology server for AI agents and MCP clients. It
 generates Zi Wei Dou Shu (紫微斗数 / Purple Star Astrology) and Bazi (八字 / Four Pillars
 of Destiny) charts from structured birth data, including the 12 palaces, stars, Four

@@ -36,6 +36,10 @@ def _birth_info(vector):
         info["is_leap_month"] = True
     if "utcOffset" in payload:
         info["utc_offset"] = payload["utcOffset"]
+    if "clockTime" in payload:
+        info["birth_hour"], info["birth_minute"] = map(int, payload["clockTime"].split(":"))
+    if payload.get("useTrueSolarTime"):
+        info.update(use_solar_time=True, longitude=payload["longitude"])
     return info
 
 
@@ -123,3 +127,15 @@ def test_fortune_luck_pillars_follow_birth_instant(system):
     assert chart["pillars"]["month"]["pillar"] == "丙寅"
     # 甲辰年男命阳年顺排：丙寅之后第一步大运是丁卯
     assert first == "丁卯"
+
+
+def test_ziwei_and_bazi_share_the_same_adjusted_date(system):
+    from mingli_mcp.systems.ziwei.ziwei_system import ZiweiSystem
+
+    case = next(v for v in VECTORS["vectors"] if v["id"] == "urumqi-midnight")
+    info = _birth_info(case)
+    ziwei = ZiweiSystem().get_chart(info)
+    assert ziwei["birth_clock"] == system.get_chart(info)["birth_clock"]
+    assert ziwei["basic_info"]["阳历日期"] == "2024-01-14"
+    assert ziwei["birth_clock"]["civil"] == "2024-01-15T00:00"
+    assert ziwei["birth_clock"]["chart"] == "2024-01-14T21:41"
