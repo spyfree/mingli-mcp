@@ -3,3 +3,4 @@ include LICENSE
 include requirements.txt
 recursive-include examples *.example *.json *.toml
 recursive-include mingli_mcp *.py *.md
+prune mingli_mcp/systems/bazi/lib

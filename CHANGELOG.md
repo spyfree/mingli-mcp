@@ -1,5 +1,10 @@
 # 更新日志
 
+## 1.4.1 · Package hygiene
+
+Exclude an unused, locally vendored BaZi library from both Python distributions.
+Use 1.4.1 for installations. Chart calculations and tool contracts are unchanged.
+
 ## 1.4.0 · Birth clock v4
 
 Pass the recorded local `birth_date`, clock-based `time_index`, and the UTC offset in hours at birth

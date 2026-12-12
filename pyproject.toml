@@ -78,6 +78,7 @@ version = {attr = "mingli_mcp.__version__"}
 
 [tool.setuptools.packages.find]
 include = ["mingli_mcp*"]
+exclude = ["mingli_mcp.systems.bazi.lib*"]
 
 [tool.setuptools.package-data]
 mingli_mcp = ["prompts/*.md"]
@@ -117,7 +118,7 @@ python_version = "3.10"
 warn_return_any = true
 warn_unused_configs = true
 ignore_missing_imports = true
-exclude = ["venv", ".venv", "build", "dist"]
+exclude = ["venv", ".venv", "build", "dist", "^mingli_mcp/systems/bazi/lib/"]
 
 # 这些模块直接跨越无类型第三方边界（iztro-py 的 astro/t()、json.loads、
 # 以及以 Callable 传入的消息处理器），返回值天然是 Any。
