@@ -10,7 +10,10 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from lunar_python import Lunar, LunarYear, Solar
 
 from mingli_mcp.core.exceptions import ValidationError
+from mingli_mcp.utils.lunar_cache import install_lunar_year_cache
 from mingli_mcp.utils.validators import MAX_YEAR, MIN_YEAR
+
+install_lunar_year_cache()
 
 LUNAR_MONTHS = ["正月", "二月", "三月", "四月", "五月", "六月"]
 LUNAR_MONTHS += ["七月", "八月", "九月", "十月", "十一月", "十二月"]

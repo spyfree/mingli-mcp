@@ -1,5 +1,10 @@
 # 更新日志
 
+## 1.5.2
+
+- Keep computed lunar years in memory. Every chart and fortune query is several times faster, most
+  noticeably multi-year and monthly ones on small containers. Results are unchanged.
+
 ## 1.5.1
 
 - Multi-year and monthly BaZi results also carry the start of luck (`qi_yun`) and the full luck pillar
