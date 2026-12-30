@@ -12,7 +12,8 @@ from mingli_mcp.core.exceptions import ValidationError
 from mingli_mcp.mcp_server.tools.arguments import normalize_birth_date
 from mingli_mcp.systems import get_system
 from mingli_mcp.systems.bazi.formatter import BaziFormatter
-from mingli_mcp.utils.fortune_time import annual_markdown, calendar_year_fortune
+from mingli_mcp.systems.bazi.relations import summarize_relations
+from mingli_mcp.utils.fortune_time import annual_markdown, query_fortune_years
 from mingli_mcp.utils.performance import PerformanceTimer, log_performance
 from mingli_mcp.utils.validators import (
     validate_date_range,
@@ -137,12 +138,17 @@ def handle_get_bazi_fortune(args: Dict[str, Any]) -> str:
             if "query_date" in args:
                 raise ValidationError("query_year 与 query_date 不能同时提供")
             system = get_system("bazi")
-            result = calendar_year_fortune(
-                args["query_year"],
+            language = args.get("language", "zh-CN")
+            result = query_fortune_years(
+                args,
                 "bazi",
-                lambda date: system.get_fortune(birth_info, date, args.get("language", "zh-CN")),
+                lambda date: system.get_fortune(birth_info, date, language),
+                lambda year: system.get_year_months(birth_info, year, language),
+                summarize_relations,
             )
             return _to_json(result) if args.get("format") == "json" else annual_markdown(result)
+        if args.get("query_year_end") is not None or args.get("include_months"):
+            raise ValidationError("query_year_end 与 include_months 只能和 query_year 一起使用")
         if "query_date" in args and not args["query_date"]:
             raise ValidationError("query_date 不能为空；查询全年请使用 query_year")
         query_date_str = args.get("query_date")

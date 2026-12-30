@@ -10,6 +10,10 @@ in JSON with civil, corrected and UTC+8 term-table times. The correction include
 of time and can move the chart date. BaZi year/month use the recorded instant.
 Use `query_year` for a calendar-year fortune or `query_date` for a specific date.
 
+With `query_year`, add `query_year_end` to compare up to 10 years in one call, or
+`include_months: true` to get the months of that year (BaZi solar-term months, Ziwei lunar months)
+with their start and end dates.
+
 
 Mingli MCP is a deterministic Chinese astrology server for AI agents and MCP clients. It
 generates Zi Wei Dou Shu (紫微斗数 / Purple Star Astrology) and Bazi (八字 / Four Pillars

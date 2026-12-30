@@ -1,5 +1,15 @@
 # 更新日志
 
+## 1.5.0 · Several years and monthly data in one call
+
+- `get_bazi_fortune` and `get_ziwei_fortune` accept `query_year_end` next to `query_year` and return every
+  year of the range (up to 10) in one result, so comparing years no longer takes one call per year.
+- `include_months: true` adds the months of the requested year (up to 2 years per call). BaZi returns the
+  twelve solar-term months with stems, branches, Ten Gods and their relations to the natal chart, luck
+  pillar and year; Ziwei returns the lunar months with the natal palace each one falls in and its four
+  transformations. Every month carries `valid_from` and `valid_until_exclusive`.
+- Existing calls return the same data as before.
+
 ## 1.4.1 · Package hygiene
 
 Exclude an unused, locally vendored BaZi library from both Python distributions.

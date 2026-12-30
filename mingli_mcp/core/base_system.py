@@ -6,7 +6,7 @@
 
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from .exceptions import ValidationError
 
@@ -93,6 +93,12 @@ class BaseFortuneSystem(ABC):
             RuntimeError: 运势计算错误
         """
         pass
+
+    def get_year_months(
+        self, birth_info: Dict[str, Any], year: int, language: str = "zh-CN"
+    ) -> List[Dict[str, Any]]:
+        """与公历年重叠的逐月运势；不支持流月的系统保持默认实现"""
+        raise NotImplementedError("该系统暂不支持逐月运势")
 
     @abstractmethod
     def analyze_palace(

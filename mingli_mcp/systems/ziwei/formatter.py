@@ -151,6 +151,28 @@ class ZiweiFormatter:
 
         return result
 
+    def format_month(self, monthly, astrolabe, language: str = "zh-CN") -> Dict[str, Any]:
+        """流月的紧凑写法：只留命宫所落本命宫位与四化落宫，供逐月比较"""
+        star_palace = {
+            star.name: palace
+            for palace in astrolabe.palaces
+            for star in [*palace.major_stars, *palace.minor_stars]
+        }
+        limit = self._format_limit(monthly, "流月", language)
+        natal = astrolabe.palaces[monthly.index]
+        homes = [star_palace.get(star) for star in monthly.mutagen]
+        return {
+            "heavenly_stem": limit["heavenly_stem_zh"],
+            "earthly_branch": limit["earthly_branch_zh"],
+            "natal_palace": self._translate_palace_name(natal.name, language),
+            "natal_palace_zh": self._translate_palace_name(natal.name, "zh-CN"),
+            "mutagen": limit["mutagen"],
+            "mutagen_zh": limit["mutagen_zh"],
+            "mutagen_palaces_zh": [
+                self._translate_palace_name(home.name, "zh-CN") if home else None for home in homes
+            ],
+        }
+
     def format_fortune_markdown(self, fortune_data: Dict[str, Any]) -> str:
         """
         将运势数据格式化为Markdown

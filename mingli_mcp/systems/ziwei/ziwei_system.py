@@ -6,11 +6,12 @@
 
 import logging
 from datetime import datetime
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from mingli_mcp.core.base_system import BaseFortuneSystem
 from mingli_mcp.core.birth_clock import resolve_birth_clock
 from mingli_mcp.core.exceptions import DependencyError, SystemError, ValidationError
+from mingli_mcp.utils.fortune_time import lunar_month_segments
 from mingli_mcp.utils.validators import SUPPORTED_LANGUAGES
 
 from .formatter import ZiweiFormatter
@@ -273,6 +274,36 @@ class ZiweiSystem(BaseFortuneSystem):
         except Exception as e:
             logger.exception("Unexpected error generating ziwei fortune")
             raise SystemError(f"运势查询失败: {str(e)}")
+
+    def get_year_months(
+        self, birth_info: Dict[str, Any], year: int, language: str = "zh-CN"
+    ) -> List[Dict[str, Any]]:
+        """与公历年重叠的农历流月：流月命宫落入的本命宫位、四化及其所在本命宫位"""
+        self.validate_birth_info(birth_info)
+        try:
+            clock = resolve_birth_clock(birth_info)
+            astrolabe = astro.by_solar(
+                clock.chart.date().isoformat(), clock.index, birth_info["gender"]
+            )
+            months: List[Dict[str, Any]] = []
+            for start, end, label in lunar_month_segments(year):
+                date_str, hour_index = self._convert_datetime_for_horoscope(start)
+                monthly = astrolabe.horoscope(date_str, hour_index).monthly
+                months.append(
+                    {
+                        "lunar_month": label,
+                        "valid_from": start.strftime("%Y-%m-%d"),
+                        "valid_until_exclusive": end.strftime("%Y-%m-%d"),
+                        **self.formatter.format_month(monthly, astrolabe, language),
+                    }
+                )
+            return months
+        except ImportError as e:
+            logger.error(f"Missing dependency for monthly fortune: {e}")
+            raise DependencyError(f"依赖缺失: {str(e)}")
+        except Exception as e:
+            logger.exception("Unexpected error generating ziwei months")
+            raise SystemError(f"流月查询失败: {str(e)}")
 
     def analyze_palace(
         self, birth_info: Dict[str, Any], palace_name: str, language: str = "zh-CN"

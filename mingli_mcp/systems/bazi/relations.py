@@ -228,3 +228,28 @@ def find_relations_with_natal(
         for relation in find_relations([*natal, *extra])
         if any(member["pillar"] in extra_names for member in relation["members"])
     ]
+
+
+PILLAR_ZH = {
+    "year": "年柱",
+    "month": "月柱",
+    "day": "日柱",
+    "hour": "时柱",
+    "da_yun": "大运",
+    "liu_nian": "流年",
+    "liu_yue": "流月",
+}
+
+
+def summarize_relations(relations: Sequence[Dict[str, Any]]) -> List[str]:
+    """把关系列表写成短句，如「地支六冲：流月酉、日柱卯」，供多年 / 逐月结果使用"""
+    lines = []
+    for relation in relations:
+        members = "、".join(
+            f"{PILLAR_ZH[member['pillar']]}{member['char']}" for member in relation["members"]
+        )
+        suffix = f"（{relation['element']}）" if relation.get("element") else ""
+        if relation.get("missing"):
+            suffix += f"，缺{relation['missing']}"
+        lines.append(f"{relation['name_zh']}{suffix}：{members}")
+    return lines

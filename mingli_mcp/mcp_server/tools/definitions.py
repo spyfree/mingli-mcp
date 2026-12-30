@@ -49,6 +49,27 @@ _SOLAR_TIME_PROPERTIES: Dict[str, Any] = {
     },
 }
 
+# 一次取齐多年或逐月，免得逐年、逐月重复调用（两个运势工具共享）
+_YEAR_RANGE_PROPERTIES: Dict[str, Any] = {
+    "query_year_end": {
+        "type": "integer",
+        "minimum": 1900,
+        "maximum": 2100,
+        "description": (
+            "比较多个年份时，与 query_year 一起给出结束年份（含），一次返回每年的分段流年，"
+            "最多 10 年；不要逐年重复调用"
+        ),
+    },
+    "include_months": {
+        "type": "boolean",
+        "default": False,
+        "description": (
+            "为 true 时在全年结果里附上逐月流月（含起止日期），回答“哪个月”只需一次调用；"
+            "只能和 query_year 一起使用，最多覆盖 2 年"
+        ),
+    },
+}
+
 # 出生日期：birth_date 为规范名；date 是 get_ziwei_chart / get_bazi_chart 的旧参数名，
 # 所有工具都接受它作别名（见 tools/arguments.py），不能删除
 _BIRTH_DATE_PROPERTIES: Dict[str, Any] = {
@@ -135,7 +156,11 @@ def get_ziwei_fortune_definition() -> Dict[str, Any]:
     """Get definition for get_ziwei_fortune tool"""
     return {
         "name": "get_ziwei_fortune",
-        "description": "获取紫微斗数运势信息，包含大限、流年、流月、流日、流时的运势详情",
+        "description": (
+            "获取紫微斗数运势信息。query_date 返回当日的大限、流年、流月、流日、流时；"
+            "query_year 返回全年流年，可加 include_months 附上十二流月、"
+            "加 query_year_end 一次比较多年"
+        ),
         "annotations": {
             "readOnlyHint": True,
             "destructiveHint": False,
@@ -171,6 +196,7 @@ def get_ziwei_fortune_definition() -> Dict[str, Any]:
                     "maximum": 2100,
                     "description": "公历全年分析使用此字段，按换年边界返回分段流年；与 query_date 互斥。",
                 },
+                **_YEAR_RANGE_PROPERTIES,
                 "query_date": {
                     "type": "string",
                     "description": "具体日期 YYYY-MM-DD，与 query_year 互斥。日期结果不得当作全年结论。",
@@ -348,7 +374,8 @@ def get_bazi_fortune_definition() -> Dict[str, Any]:
         "name": "get_bazi_fortune",
         "description": (
             "获取八字运势信息，包含起运时间、顺逆排、十步大运干支及其十神、"
-            "当前所处大运、流年干支与十神等完整推演结果"
+            "当前所处大运、流年干支与十神等完整推演结果；query_year 可加 include_months "
+            "附上十二节气月、加 query_year_end 一次比较多年"
         ),
         "annotations": {
             "readOnlyHint": True,
@@ -384,6 +411,7 @@ def get_bazi_fortune_definition() -> Dict[str, Any]:
                     "maximum": 2100,
                     "description": "公历全年分析使用此字段，按换年边界返回分段流年；与 query_date 互斥。",
                 },
+                **_YEAR_RANGE_PROPERTIES,
                 "query_date": {
                     "type": "string",
                     "description": "具体日期 YYYY-MM-DD，与 query_year 互斥。日期结果不得当作全年结论。",

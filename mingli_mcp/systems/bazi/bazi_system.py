@@ -15,7 +15,7 @@ from mingli_mcp.core.exceptions import DependencyError, SystemError, ValidationE
 from mingli_mcp.utils.fortune_time import fortune_time_basis
 
 from .formatter import BaziFormatter
-from .relations import find_relations, find_relations_with_natal
+from .relations import find_relations, find_relations_with_natal, summarize_relations
 
 logger = logging.getLogger(__name__)
 
@@ -412,6 +412,75 @@ class BaziSystem(BaseFortuneSystem):
         except Exception as e:
             logger.exception("Unexpected error calculating bazi fortune")
             raise SystemError(f"运势计算失败: {str(e)}")
+
+    # 与公历年重叠的十三个节气月的起始节令；带英文键的是 lunar_python 对上一年大雪、
+    # 下一年小寒的写法
+    MONTH_TERMS = [
+        ("DA_XUE", "大雪"),
+        ("小寒", "小寒"),
+        ("立春", "立春"),
+        ("惊蛰", "惊蛰"),
+        ("清明", "清明"),
+        ("立夏", "立夏"),
+        ("芒种", "芒种"),
+        ("小暑", "小暑"),
+        ("立秋", "立秋"),
+        ("白露", "白露"),
+        ("寒露", "寒露"),
+        ("立冬", "立冬"),
+        ("大雪", "大雪"),
+        ("XIAO_HAN", "小寒"),
+    ]
+
+    def get_year_months(
+        self, birth_info: Dict[str, Any], year: int, language: str = "zh-CN"
+    ) -> List[Dict[str, Any]]:
+        """与公历年重叠的节气月：干支、十神，以及流月与命局、大运、流年构成的关系
+
+        按交节日换月，与流年的立春日换年同一口径（见 utils/fortune_time.py）。
+        """
+        chart = self.get_chart(birth_info, language)
+        natal = self._natal_pillars(
+            *(chart["pillars"][name]["pillar"] for name in ("year", "month", "day", "hour"))
+        )
+        day_gan = natal[2][1]
+        term_eight_char = self._get_eight_char(self._at(resolve_birth_clock(birth_info).term))
+        yun = term_eight_char.getYun(1 if birth_info["gender"] == "男" else 0)
+        da_yun = self._find_current_da_yun(self._build_da_yun_list(yun, day_gan), year)
+        table = Solar.fromYmd(year, 6, 1).getLunar().getJieQiTable()
+        starts = [(name, table[key]) for key, name in self.MONTH_TERMS]
+
+        months = []
+        for (term, start), (_, end) in zip(starts, starts[1:]):
+            # 交节当天即按新月计；日粒度的年、月干支在当天已经换好
+            lunar = Solar.fromYmd(start.getYear(), start.getMonth(), start.getDay()).getLunar()
+            liu_yue, liu_nian = lunar.getMonthInGanZhi(), lunar.getYearInGanZhiByLiChun()
+            extra = [
+                (name, gan_zhi[0], gan_zhi[1])
+                for name, gan_zhi in (
+                    ("da_yun", da_yun.get("gan_zhi", "")),
+                    ("liu_nian", liu_nian),
+                    ("liu_yue", liu_yue),
+                )
+                if len(gan_zhi) >= 2
+            ]
+            relations = [
+                relation
+                for relation in find_relations_with_natal(natal, extra)
+                if any(member["pillar"] == "liu_yue" for member in relation["members"])
+            ]
+            months.append(
+                {
+                    "gan_zhi": liu_yue,
+                    "term": term,
+                    "valid_from": start.toYmd(),
+                    "valid_until_exclusive": end.toYmd(),
+                    "liu_nian": liu_nian,
+                    "deities": self._gan_zhi_deities(liu_yue, day_gan),
+                    "relations": summarize_relations(relations),
+                }
+            )
+        return months
 
     def analyze_element(self, birth_info: Dict[str, Any]) -> Dict[str, Any]:
         """
