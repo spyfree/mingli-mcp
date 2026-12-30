@@ -112,6 +112,20 @@ def calendar_year_fortune(
     }
 
 
+def _da_yun_table(fortune: Dict[str, Any]) -> Dict[str, Any]:
+    """大运总表：多年 / 逐月查询一并给出，不必再按日期另查一次"""
+    keys = ("index", "gan_zhi", "start_age", "end_age", "start_year", "end_year", "is_pre_start")
+    return {
+        "day_master": fortune["day_master"],
+        "qi_yun": fortune["qi_yun"],
+        "da_yun_direction": fortune["da_yun_direction"],
+        "da_yun_list": [
+            {**{key: row[key] for key in keys}, "deities": row.get("deities", {})}
+            for row in fortune["da_yun_list"]
+        ],
+    }
+
+
 def query_fortune_years(
     args: Dict[str, Any],
     system: str,
@@ -130,8 +144,14 @@ def query_fortune_years(
     if type(months) is not bool:
         raise ValidationError("include_months 必须是 true 或 false")
     first = calendar_year_fortune(start, system, get_fortune)
+    background = (
+        _da_yun_table(get_fortune(year_boundary(start, system)))
+        if system == "bazi" and (months or end is not None)
+        else {}
+    )
     if end is None:
         if months:
+            first.update(background)
             first["months"] = get_months(start)
             first["months_note"] = MONTHS_NOTES[system]
         return first
@@ -161,6 +181,7 @@ def query_fortune_years(
         "query_scope": "calendar_years",
         "query_year": start,
         "query_year_end": end,
+        **background,
         "years": years,
         "note": first["note"],
         **({"months_note": MONTHS_NOTES[system]} if months else {}),

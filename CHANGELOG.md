@@ -1,5 +1,10 @@
 # 更新日志
 
+## 1.5.1
+
+- Multi-year and monthly BaZi results also carry the start of luck (`qi_yun`) and the full luck pillar
+  table (`da_yun_list`), so a separate `query_date` call is no longer needed for them.
+
 ## 1.5.0 · Several years and monthly data in one call
 
 - `get_bazi_fortune` and `get_ziwei_fortune` accept `query_year_end` next to `query_year` and return every

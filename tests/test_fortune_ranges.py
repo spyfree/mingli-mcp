@@ -123,6 +123,8 @@ def test_months_attach_to_each_year_and_leave_the_annual_payload_alone(handler):
     with_months = query(handler, query_year=2027, include_months=True)
     months = with_months.pop("months")
     assert "不含" in with_months.pop("months_note")
+    for key in ("day_master", "qi_yun", "da_yun_direction", "da_yun_list"):
+        with_months.pop(key, None)
     assert with_months == plain
     merged = query(handler, query_year=2027, query_year_end=2028, include_months=True)
     assert merged["years"][0]["months"] == months
@@ -153,3 +155,19 @@ def test_invalid_ranges_are_rejected(handler, extra):
 def test_range_markdown_names_both_years(handler):
     text = handler(dict(ARGS, format="markdown", query_year=2027, query_year_end=2028))
     assert text.startswith("# 2027–2028 公历全年运势")
+
+
+@pytest.mark.parametrize("extra", [dict(include_months=True), dict(query_year_end=2029)])
+def test_bazi_ranges_carry_the_same_da_yun_table_as_a_date_query(extra):
+    merged = query(handle_get_bazi_fortune, query_year=2027, **extra)
+    dated = query(handle_get_bazi_fortune, query_date="2027-06-01")
+    assert merged["day_master"] == dated["day_master"]
+    assert merged["qi_yun"] == dated["qi_yun"]
+    assert merged["da_yun_direction"] == dated["da_yun_direction"]
+    assert len(merged["da_yun_list"]) == len(dated["da_yun_list"])
+    for got, want in zip(merged["da_yun_list"], dated["da_yun_list"]):
+        assert got == {
+            **{key: want[key] for key in got if key != "deities"},
+            "deities": got["deities"],
+        }
+        assert got["deities"] == want.get("deities", {})
