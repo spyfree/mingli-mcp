@@ -167,9 +167,11 @@ class ZiweiFormatter:
             "natal_palace": self._translate_palace_name(natal.name, language),
             "natal_palace_zh": self._translate_palace_name(natal.name, "zh-CN"),
             "mutagen": limit["mutagen"],
-            "mutagen_zh": limit["mutagen_zh"],
-            "mutagen_palaces_zh": [
-                self._translate_palace_name(home.name, "zh-CN") if home else None for home in homes
+            # 写成完整短句：按位置对应的两个数组，模型读的时候会对错位
+            "transformations_zh": [
+                f"{star}化{kind}→{self._translate_palace_name(home.name, 'zh-CN')}"
+                for star, kind, home in zip(limit["mutagen_zh"], "禄权科忌", homes)
+                if home
             ],
         }
 

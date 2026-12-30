@@ -28,7 +28,7 @@ MONTHS_NOTES = {
     "ziwei": (
         "months 为与该公历年重叠的农历流月，按农历月换月，valid_from 起、valid_until_exclusive 止（不含）。"
         "闰月前十五日随本月，十六日起随下月。natal_palace_zh 是流月命宫落入的本命宫位；"
-        "mutagen_palaces_zh 依次是禄、权、科、忌所在的本命宫位。"
+        "transformations_zh 是流月四化及其落入的本命宫位。"
     ),
 }
 

@@ -1,5 +1,10 @@
 # 更新日志
 
+## 1.5.3
+
+- Ziwei months spell out each transformation with its natal palace (`transformations_zh`, for example
+  `太阴化科→父母宫`) instead of two parallel arrays, which readers could misalign.
+
 ## 1.5.2
 
 - Keep computed lunar years in memory. Every chart and fortune query is several times faster, most

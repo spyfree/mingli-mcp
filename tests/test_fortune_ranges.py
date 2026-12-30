@@ -53,9 +53,12 @@ def test_ziwei_months_match_every_single_day(year):
         expected = query(handle_get_ziwei_fortune, query_date=month["valid_from"])["monthly"]
         assert month["heavenly_stem"] == expected["heavenly_stem_zh"]
         assert month["earthly_branch"] == expected["earthly_branch_zh"]
-        assert month["mutagen_zh"] == expected["mutagen_zh"]
+        assert month["mutagen"] == expected["mutagen"]
         assert month["natal_palace_zh"] == chart["palaces"][expected["index"]]["name_zh"]
-        assert month["mutagen_palaces_zh"] == [star_palace[s] for s in month["mutagen_zh"]]
+        assert month["transformations_zh"] == [
+            f"{star}化{kind}→{star_palace[star]}"
+            for star, kind in zip(expected["mutagen_zh"], "禄权科忌")
+        ]
         seen = {
             (m.index, m.heavenly_stem, m.earthly_branch)
             for day in days(month["valid_from"], month["valid_until_exclusive"])
